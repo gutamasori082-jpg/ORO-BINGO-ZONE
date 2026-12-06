@@ -1,0 +1,293 @@
+!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORO BINGO ZONE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: #160926;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .back-btn {
+      background: #281242;
+      color: #fff;
+      border: 1px solid #492375;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .title-box {
+      text-align: center;
+    }
+
+    .title-box h1 {
+      font-size: 18px;
+      letter-spacing: 1px;
+      color: #f7c948;
+    }
+
+    .title-box p {
+      font-size: 12px;
+      color: #cbb5e8;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: #24103c;
+      border: 1px solid #3f1d66;
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #b79ed6;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-value.gold {
+      color: #ffd166;
+    }
+
+    .stat-value.timer {
+      color: #ff6b6b;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .card-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 1px solid #4c2678;
+      background: #2b1347;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .card-btn:hover {
+      background: #3d1c63;
+    }
+
+    .card-btn.taken {
+      background: #5a1826;
+      border-color: #9e2a3b;
+      color: #ffb3be;
+      cursor: not-allowed;
+    }
+
+    .card-btn.selected {
+      background: #1f8a4c;
+      border-color: #4ade80;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+
+    .bottom-bar {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .info-strip {
+      display: flex;
+      justify-content: space-around;
+      background: #24103c;
+      border: 1px solid #3f1d66;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .leave-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid #592b8a;
+      background: #2d144a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .leave-btn:hover {
+      background: #3c1b63;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button class="back-btn" onclick="closeApp()">← Back</button>
+    <div class="title-box">
+      <h1>ORO BINGO ZONE</h1>
+      <p>Kaardii Filadhu</p>
+    </div>
+    <div style="width: 58px;"></div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">BALANCE</div>
+      <div class="stat-value" id="balance">100</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">COST</div>
+      <div class="stat-value" id="cost">10</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">POT</div>
+      <div class="stat-value gold" id="pot">536</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">STARTS IN</div>
+      <div class="stat-value timer" id="timer">10s</div>
+    </div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+
+  <div class="bottom-bar">
+    <div class="info-strip">
+      <span id="selectedCount">✓ 0/4</span>
+      <span id="poolCount">⊞ 133/200</span>
+      <span id="playersCount">👤 67</span>
+    </div>
+    <button class="leave-btn" onclick="closeApp()">← LEAVE ROOM</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const MAX_SELECT = 4;
+    const COST_PER_CARD = 10;
+    let balance = 100;
+    let pot = 536;
+    let secondsLeft = 10;
+    const takenCards = new Set([3, 7, 10, 13, 17, 20, 24, 25, 30, 32, 34, 50, 52, 55, 56, 60, 62, 64, 71, 72, 73, 74, 76, 80, 81, 82, 86, 87, 95, 96]);
+    const selectedCards = new Set();
+
+    const cardsGrid = document.getElementById("cardsGrid");
+    const selectedCountEl = document.getElementById("selectedCount");
+    const balanceEl = document.getElementById("balance");
+    const potEl = document.getElementById("pot");
+    const timerEl = document.getElementById("timer");
+
+    function updateUI() {
+      balanceEl.textContent = balance;
+      potEl.textContent = pot;
+      selectedCountEl.textContent = `✓ ${selectedCards.size}/${MAX_SELECT}`;
+    }
+
+    function renderGrid() {
+      cardsGrid.innerHTML = "";
+      for (let i = 1; i <= 96; i++) {
+        const btn = document.createElement("button");
+        btn.className = "card-btn";
+        btn.textContent = i;
+
+        if (takenCards.has(i)) {
+          btn.classList.add("taken");
+          btn.disabled = true;
+        } else if (selectedCards.has(i)) {
+          btn.classList.add("selected");
+        }
+
+        btn.addEventListener("click", () => toggleCard(i));
+        cardsGrid.appendChild(btn);
+      }
+    }
+
+    function toggleCard(num) {
+      if (takenCards.has(num)) return;
+
+      if (selectedCards.has(num)) {
+        selectedCards.delete(num);
+        balance += COST_PER_CARD;
+        pot -= COST_PER_CARD;
+      } else {
+        if (selectedCards.size >= MAX_SELECT) {
+          alert(`Kaardii ${MAX_SELECT} qofa filachuu dandeessa.`);
+          return;
+        }
+        if (balance < COST_PER_CARD) {
+          alert("Balance kee gahaa miti.");
+          return;
+        }
+        selectedCards.add(num);
+        balance -= COST_PER_CARD;
+        pot += COST_PER_CARD;
+      }
+
+      updateUI();
+      renderGrid();
+    }
+
+    function closeApp() {
+      if (tg) {
+        tg.close();
+      } else {
+        window.history.back();
+      }
+    }
+
+    setInterval(() => {
+      secondsLeft = secondsLeft > 0 ? secondsLeft - 1 : 10;
+      timerEl.textContent = `${secondsLeft}s`;
+    }, 1000);
+
+    updateUI();
+    renderGrid();
+  </script>
+</body>
+</html>
