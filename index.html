@@ -143,6 +143,7 @@
     .btn-bright { background: var(--green-bright); color: #041b0d; }
     .btn-dark { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     .btn-red { background: var(--red); color: #fff; }
+    .btn-gold { background: var(--gold); color: #041b0d; }
 
     /* BingoX style scrollable 1-999 card board */
     .selector-scroll {
@@ -186,6 +187,10 @@
       border-color: #44403c;
       color: #a8a29e;
       opacity: 0.65;
+    }
+    .cards-locked-ui .pick-btn {
+      pointer-events: none;
+      opacity: 0.55;
     }
 
     .formula-bar {
@@ -308,6 +313,8 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .k-grid {
       display: grid;
@@ -470,6 +477,7 @@
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-bright" id="startNowBtn" onclick="startRoundNow()">Start Now</button>
         <button class="btn btn-dark" onclick="newRound()">Round Haaraa (30s)</button>
+        <button class="btn btn-red" onclick="endGameManual()">Tapha Cufi</button>
       </div>
     </div>
 
@@ -484,12 +492,16 @@
 
     <!-- PAGE 1: PLAY -->
     <div id="page-play" class="page active">
-      <div class="panel">
-        <div class="panel-title">Lakkoofsa Kaartelaa Filadhu (1 – 999)</div>
+      <div class="panel" id="cardSelectorPanel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <div class="panel-title" style="margin-bottom:0;">Lakkoofsa Kaartelaa Filadhu (1 – 999)</div>
+          <button class="btn btn-dark" id="lockCardsBtn" onclick="toggleCardsLock()">🔓 Kaartela Banaa</button>
+        </div>
+
         <div class="row">
           <input type="number" id="cardSearchInput" min="1" max="999" placeholder="Lakkoofsa kaartelaa (1-999)..." />
-          <button class="btn btn-dark" onclick="jumpCard()">Bani</button>
-          <button class="btn btn-bright" onclick="pickRandomCard()">Random</button>
+          <button class="btn btn-dark" id="jumpCardBtn" onclick="jumpCard()">Bani</button>
+          <button class="btn btn-bright" id="randomCardBtn" onclick="pickRandomCard()">Random</button>
         </div>
 
         <div class="formula-bar">
@@ -502,7 +514,7 @@
         </div>
 
         <div class="row" style="margin-bottom:0;">
-          <button class="btn btn-green" style="flex:1;" onclick="buyCard()">Kaartela Bitadhu (20 Birr)</button>
+          <button class="btn btn-green" id="buyCardBtn" style="flex:1;" onclick="buyCard()">Kaartela Bitadhu (20 Birr)</button>
           <button class="btn btn-dark" onclick="switchPage('wallet')">+ Deposit</button>
         </div>
         <div class="toast" id="playToast"></div>
@@ -525,8 +537,8 @@
             <div class="amharic-call" id="amharicCallText">ድምጽ ዝግጁ ነው (ቢ ሶስት)</div>
             <div class="recent-row" id="recentChips"></div>
             <div class="row" style="justify-content:center; margin-bottom:0;">
-              <button class="btn btn-bright" onclick="callNumber()">Waami</button>
-              <button class="btn btn-dark" id="autoBtn" onclick="toggleAutoCall()">Auto: OFF</button>
+              <button class="btn btn-bright" id="callBtn" onclick="callNumber()">Waami</button>
+              <button class="btn btn-dark" id="autoBtn" onclick="toggleAutoCall()">Auto: OFF (5s)</button>
               <button class="btn btn-dark" id="voiceBtn" onclick="toggleVoice()">አማርኛ ድምጽ: ON</button>
             </div>
           </div>
@@ -537,7 +549,10 @@
                 <div style="font-size:14px; font-weight:900; color:var(--green-bright);" id="kartelaHeading">Kaartela #1</div>
                 <div style="font-size:11px; color:var(--muted);" id="kartelaStatus">Hin bitamne — Bitadhu ykn ilaali</div>
               </div>
-              <button class="btn btn-green" onclick="claimBingo()">BINGO!</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-green" onclick="claimBingo()">BINGO!</button>
+                <button class="btn btn-gold" id="restartAfterBingoBtn" onclick="restartAfterBingo()" style="display:none;">Tapha Haaraa</button>
+              </div>
             </div>
             <div class="bingo-head">
               <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
@@ -676,12 +691,22 @@
     const WELCOME_BONUS = 40;
     const TELEGRAM_SHARE_REWARD = 20;
     const PRE_ROUND_SECONDS = 30;
+    const AUTO_CALL_INTERVAL_MS = 5000; // Sekondii 5
     const TELEBIRR_PHONE = "0966514094";
     const AWASH_ACCOUNT = "013201553463600";
     const ACCOUNT_NAME = "Gutema Sori";
     const MIN_DEPOSIT = 50;
     const MAX_DEPOSIT = 10000;
     const MIN_WITHDRAW = 100;
+
+    // Qindoomina Faayilota MP3 (folder "sounds/" keessa kaa'i)
+    const AUDIO_CONFIG = {
+      basePath: "sounds/",      // fkn: sounds/1.mp3 ... sounds/75.mp3
+      bingoFile: "bingo.mp3",   // yeroo BINGO jedhamu
+      endFile: "end.mp3",       // yeroo taphni cufamu / xumuramu
+      lockFile: "lock.mp3",     // yeroo abbaan kaartelaa cufamu (filannoo)
+      fallbackToTTS: true       // MP3 yoo dhabame TTS afaan Amaaraa akka fallback fayyadama
+    };
 
     let state = {
       round: 101,
@@ -699,9 +724,14 @@
       countdownTimer: null,
       timeLeft: PRE_ROUND_SECONDS,
       roundLive: false,
+      cardsLocked: false,
+      bingoStopped: false,
+      gameEnded: false,
       voiceEnabled: true,
       telegramShares: 0
     };
+
+    let currentAudio = null;
 
     const AMHARIC_ONES = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
     const AMHARIC_TENS = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስድሳ", "ሰባ"];
@@ -740,27 +770,121 @@
       };
     }
 
-    function speakAmharicCall(letter, num) {
-      const amharicPhrase = `${amharicLetter(letter)} ${numToAmharic(num)}`;
-      document.getElementById("amharicCallText").textContent = amharicPhrase;
+    function stopCurrentAudio() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
 
+    function speakFallbackText(text) {
       if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
-
-      const utter = new SpeechSynthesisUtterance(amharicPhrase);
+      const utter = new SpeechSynthesisUtterance(text);
       const amVoice = pickAmharicVoice();
-      if (amVoice) {
-        utter.voice = amVoice;
-      }
+      if (amVoice) utter.voice = amVoice;
       utter.lang = "am-ET";
       utter.rate = 0.92;
       utter.pitch = 1.0;
       window.speechSynthesis.speak(utter);
     }
 
+    function playMp3File(filename, fallbackText, onDone) {
+      stopCurrentAudio();
+      if (!state.voiceEnabled) {
+        if (typeof onDone === "function") onDone();
+        return;
+      }
+
+      const fullUrl = AUDIO_CONFIG.basePath + filename;
+      const audio = new Audio(fullUrl);
+      currentAudio = audio;
+
+      audio.onended = () => {
+        currentAudio = null;
+        if (typeof onDone === "function") onDone();
+      };
+
+      audio.onerror = () => {
+        currentAudio = null;
+        if (AUDIO_CONFIG.fallbackToTTS && fallbackText) {
+          speakFallbackText(fallbackText);
+        }
+        if (typeof onDone === "function") onDone();
+      };
+
+      audio.play().catch(() => {
+        currentAudio = null;
+        if (AUDIO_CONFIG.fallbackToTTS && fallbackText) {
+          speakFallbackText(fallbackText);
+        }
+        if (typeof onDone === "function") onDone();
+      });
+    }
+
+    function speakAmharicCall(letter, num) {
+      const amharicPhrase = `${amharicLetter(letter)} ${numToAmharic(num)}`;
+      document.getElementById("amharicCallText").textContent = amharicPhrase;
+      playMp3File(`${num}.mp3`, amharicPhrase);
+    }
+
     function toggleVoice() {
       state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled) stopCurrentAudio();
       document.getElementById("voiceBtn").textContent = state.voiceEnabled ? "አማርኛ ድምጽ: ON" : "አማርኛ ድምጽ: OFF";
+    }
+
+    function stopAutoCallInterval() {
+      if (state.autoTimer) {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+      }
+      const btn = document.getElementById("autoBtn");
+      if (btn) btn.textContent = "Auto: OFF (5s)";
+    }
+
+    function setCardsLockedState(locked, announce = false) {
+      state.cardsLocked = locked;
+      const panel = document.getElementById("cardSelectorPanel");
+      const lockBtn = document.getElementById("lockCardsBtn");
+      const buyBtn = document.getElementById("buyCardBtn");
+      const searchInp = document.getElementById("cardSearchInput");
+      const jumpBtn = document.getElementById("jumpCardBtn");
+      const randBtn = document.getElementById("randomCardBtn");
+
+      if (panel) panel.classList.toggle("cards-locked-ui", locked);
+      if (buyBtn) buyBtn.disabled = locked;
+      if (searchInp) searchInp.disabled = locked;
+      if (jumpBtn) jumpBtn.disabled = locked;
+      if (randBtn) randBtn.disabled = locked;
+
+      if (lockBtn) {
+        lockBtn.textContent = locked ? "🔒 Kaartela Cufameera" : "🔓 Kaartela Banaa";
+        lockBtn.className = locked ? "btn btn-red" : "btn btn-dark";
+      }
+
+      if (locked && announce) {
+        playMp3File(AUDIO_CONFIG.lockFile, "ካርቴላ ተዘግቷል");
+      }
+    }
+
+    function toggleCardsLock() {
+      if (state.gameEnded) {
+        showToast("playToast", "Taphni cufameera. Tapha haaraa jalqabsiisi.");
+        return;
+      }
+      const nextLock = !state.cardsLocked;
+      setCardsLockedState(nextLock, nextLock);
+      showToast(
+        "playToast",
+        nextLock
+          ? "Abbaan kaartelaa cufameera — Kaartela haaraa bitachuun / filachuun hin danda'amu."
+          : "Abbaan kaartelaa banameera — Kaartela filachuu fi bitachuu ni dandeessa."
+      );
     }
 
     function startCountdown() {
@@ -776,8 +900,9 @@
           state.countdownTimer = null;
           state.timeLeft = 0;
           state.roundLive = true;
+          setCardsLockedState(true, false);
           updateCountdownUI();
-          showToast("playToast", `Round #${state.round} jalqabeera (LIVE)! Lakkoofsa 1–75 waamuu eegaleera.`);
+          showToast("playToast", `Round #${state.round} jalqabeera (LIVE)! Abbaan kaartelaa cufameera; lakkoofsi 1–75 waamuu eegaleera.`);
           callNumber();
           return;
         }
@@ -786,21 +911,30 @@
     }
 
     function startRoundNow() {
+      if (state.gameEnded) {
+        restartAfterBingo();
+        return;
+      }
       if (state.countdownTimer) {
         clearInterval(state.countdownTimer);
         state.countdownTimer = null;
       }
       state.timeLeft = 0;
       state.roundLive = true;
+      setCardsLockedState(true, false);
       updateCountdownUI();
-      showToast("playToast", `Round #${state.round} amma jalqabeera (LIVE)!`);
-      if (state.called.length === 0) callNumber();
+      showToast("playToast", `Round #${state.round} amma jalqabeera (LIVE)! Abbaan kaartelaa cufameera.`);
+      if (state.called.length === 0 && !state.bingoStopped) callNumber();
     }
 
     function updateCountdownUI() {
       const el = document.getElementById("countdownText");
       const btn = document.getElementById("startNowBtn");
-      if (state.roundLive) {
+      if (state.gameEnded) {
+        el.textContent = "XUMURAMEERA (ENDED)";
+        el.classList.remove("live");
+        btn.style.display = "none";
+      } else if (state.roundLive) {
         el.textContent = "LIVE (Taphni Jalqabeera)";
         el.classList.add("live");
         btn.style.display = "none";
@@ -875,6 +1009,9 @@
       document.getElementById("profOwned").textContent =
         state.ownedCards.length ? state.ownedCards.map(n => `#${n}`).join(", ") : "Hin jiru";
 
+      document.getElementById("restartAfterBingoBtn").style.display =
+        (state.bingoStopped || state.gameEnded) ? "inline-block" : "none";
+
       updateCountdownUI();
       renderSelector();
       renderMasterBoard();
@@ -893,6 +1030,10 @@
         else if (state.takenCards.includes(i)) btn.classList.add("taken");
         if (state.selectedCard === i) btn.classList.add("selected");
         btn.onclick = () => {
+          if (state.cardsLocked || state.gameEnded) {
+            showToast("playToast", "Abbaan kaartelaa cufameera.");
+            return;
+          }
           state.selectedCard = i;
           renderAll();
         };
@@ -901,6 +1042,10 @@
     }
 
     function jumpCard() {
+      if (state.cardsLocked || state.gameEnded) {
+        showToast("playToast", "Abbaan kaartelaa cufameera.");
+        return;
+      }
       const val = parseInt(document.getElementById("cardSearchInput").value, 10);
       if (!val || val < 1 || val > MAX_CARDS) {
         showToast("playToast", "Lakkoofsa kaartelaa 1 hanga 999 gidduu galchi.");
@@ -912,6 +1057,10 @@
     }
 
     function pickRandomCard() {
+      if (state.cardsLocked || state.gameEnded) {
+        showToast("playToast", "Abbaan kaartelaa cufameera.");
+        return;
+      }
       const available = [];
       for (let i = 1; i <= MAX_CARDS; i++) {
         if (!state.takenCards.includes(i)) available.push(i);
@@ -926,6 +1075,10 @@
     }
 
     function buyCard() {
+      if (state.cardsLocked || state.gameEnded) {
+        showToast("playToast", "Abbaan kaartelaa cufameera! Kaartela bitachuun hin danda'amu.");
+        return;
+      }
       const num = state.selectedCard;
       if (state.ownedCards.includes(num)) {
         showToast("playToast", `Kaartela #${num} duraan kan keetii ti.`);
@@ -987,14 +1140,26 @@
     }
 
     function callNumber() {
+      if (state.bingoStopped) {
+        showToast("playToast", "BINGO jedhameera! Lakkoofsa 1–75 waamuun dhaabateera. 'Tapha Haaraa' tuqi.");
+        return;
+      }
+      if (state.gameEnded) {
+        showToast("playToast", "Taphni cufameera. 'Tapha Haaraa' tuqi.");
+        return;
+      }
       if (!state.roundLive) {
         showToast("playToast", `Taphni sekondii ${state.timeLeft} keessatti jalqaba. Yookaan 'Start Now' tuqi.`);
         return;
       }
+      if (!state.cardsLocked) {
+        setCardsLockedState(true, false);
+      }
       if (state.called.length >= 75) {
-        showToast("playToast", "Lakkoofsi 1–75 xumurameera.");
+        endGameManual("Lakkoofsi 1–75 hundi waamamee xumurameera. Taphni cufameera.");
         return;
       }
+
       let n;
       do {
         n = Math.floor(Math.random() * 75) + 1;
@@ -1006,36 +1171,72 @@
     }
 
     function toggleAutoCall() {
+      if (state.bingoStopped || state.gameEnded) {
+        showToast("playToast", "BINGO jedhameera yookaan taphni cufameera. Jalqaba 'Tapha Haaraa' tuqi.");
+        return;
+      }
       const btn = document.getElementById("autoBtn");
       if (state.autoTimer) {
-        clearInterval(state.autoTimer);
-        state.autoTimer = null;
-        btn.textContent = "Auto: OFF";
+        stopAutoCallInterval();
+        showToast("playToast", "Auto Call (5s) dhaabateera.");
       } else {
-        btn.textContent = "Auto: ON";
+        if (!state.roundLive) {
+          startRoundNow();
+        } else {
+          setCardsLockedState(true, false);
+        }
+        btn.textContent = "Auto: ON (5s)";
         state.autoTimer = setInterval(() => {
-          if (!state.roundLive) return;
+          if (state.bingoStopped || state.gameEnded || !state.roundLive) {
+            stopAutoCallInterval();
+            return;
+          }
           if (state.called.length >= 75) {
-            toggleAutoCall();
+            stopAutoCallInterval();
+            endGameManual("Lakkoofsi 1–75 hundi waamamee xumurameera. Taphni cufameera.");
             return;
           }
           callNumber();
-        }, 2800);
+        }, AUTO_CALL_INTERVAL_MS);
+        showToast("playToast", "Auto Call sekondii 5tti tokko waamu jalqabeera.");
       }
     }
 
     function newRound() {
-      if (state.autoTimer) toggleAutoCall();
+      stopAutoCallInterval();
+      stopCurrentAudio();
       state.round += 1;
       state.called = [];
       state.pot = 0;
       state.takenCountRound = 0;
       state.ownedCards = [];
       state.takenCards = [];
+      state.bingoStopped = false;
+      state.gameEnded = false;
+      setCardsLockedState(false, false);
       document.getElementById("amharicCallText").textContent = "ድምጽ ዝግጁ ነው (ቢ ሶስት)";
       renderAll();
       startCountdown();
       showToast("playToast", `Round #${state.round} — Kaartela (1–999) qabachuuf sekondii 30 lakkaa'aa jira.`);
+    }
+
+    function restartAfterBingo() {
+      newRound();
+    }
+
+    function endGameManual(customMsg) {
+      stopAutoCallInterval();
+      if (state.countdownTimer) {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
+      }
+      state.gameEnded = true;
+      state.roundLive = false;
+      setCardsLockedState(true, false);
+      document.getElementById("amharicCallText").textContent = "ጨዋታ ተጠናቋል";
+      renderAll();
+      playMp3File(AUDIO_CONFIG.endFile, "ጨዋታ ተጠናቋል");
+      showToast("playToast", customMsg || "Taphni cufameera (Dhuma taphaa)! Abbaan kaartelaa cufameera.");
     }
 
     function renderKartela() {
@@ -1080,13 +1281,24 @@
 
       const ok = lines.some(line => line.every(idx => marked[idx]));
       if (ok) {
+        stopAutoCallInterval();
+        stopCurrentAudio();
+        state.bingoStopped = true;
+        state.roundLive = false;
+        setCardsLockedState(true, false);
+
         const reward = state.pot > 0 ? state.pot : POT_CONTRIBUTION;
         state.balance += reward;
         state.pot = 0;
         state.takenCountRound = 0;
         state.wins += 1;
+        document.getElementById("amharicCallText").textContent = "ቢንጎ!";
         renderAll();
-        showToast("playToast", `BINGO! Badhaasa ${formatNum(reward)} Birr balance keetti dabaltameera!`);
+        playMp3File(AUDIO_CONFIG.bingoFile, "ቢንጎ");
+        showToast(
+          "playToast",
+          `BINGO! Badhaasa ${formatNum(reward)} Birr balance keetti dabaltameera! Waamuun 1–75 dhaabateera — 'Tapha Haaraa' tuqi.`
+        );
       } else {
         showToast("playToast", "Sararri BINGO guutuu hin uumamne. Lakkoofsa 1–75 waamame eegi.");
       }
@@ -1177,4 +1389,4 @@
     showToast("playToast", `Baga nagaan dhufte! Kaartela 1–999 (20 Birr | Galii kee: 4.5 | Pot: +15.5 Birr).`);
   </script>
 </body>
-      </html>
+          </html>
