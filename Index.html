@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JOBIRA BINGO — 24/7 Live</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-dark: #062819;
+      --bg-card: #0c3d27;
+      --bg-panel: #114e33;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --text-main: #f0fdf4;
+      --text-muted: #a7f3d0;
+      --danger: #ef4444;
+      --border: rgba(52, 211, 153, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #0f4c31 0%, var(--bg-dark) 75%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding-bottom: 78px;
+      overflow-x: hidden;
+    }
+
+    @keyframes riseIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); transform: scale(1); }
+      50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.75); transform: scale(1.04); }
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 40, 25, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      animation: riseIn 0.4s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #d97706);
+      color: #062819;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulseGlow 2.8s infinite;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      color: var(--gold-light);
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--emerald-bright);
+    }
+
+    .lang-switch {
+      display: flex;
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--gold);
+      color: #062819;
+    }
+
+    .wallet-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 4px 9px;
+      text-align: right;
+    }
+
+    .wallet-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .wallet-amount {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .sound-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    /* Container */
+    .container {
+      padding: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .page {
+      display: none;
+      animation: riseIn 0.35s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* Stats Top Bar (No Commission Shown to Players) */
+    .pot-banner {
+      background: linear-gradient(135deg, var(--bg-panel), var(--bg-card));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 12px;
+      animation: floatSoft 4s ease-in-out infinite;
+    }
+
+    .pot-item span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .pot-item strong {
+      font-size: 14px;
+      color: var(--gold-light);
+    }
+
+    /* Lobby Phase */
+    .countdown-box {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .timer-num {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--gold-light);
+    }
+
+    .progress-track {
+      height: 6px;
+      background: #051f13;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      width: 100%;
+      transition: width 0.9s linear;
+    }
+
+    .selected-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .card-chip {
+      background: var(--gold);
+      color: #062819;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .search-row input {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 4px;
+      background: rgba(5, 31, 19, 0.55);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .num-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 0;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .num-tile:active { transform: scale(0.93); }
+    .num-tile.selected {
+      background: var(--gold);
+      color: #062819;
+      border-color: #fff;
+      font-weight: 900;
+    }
+
+    /* Live Game Split Screen */
+    .caller-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .bingo-ball {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #fcd34d 45%, #d97706 100%);
+      color: #062819;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    .bingo-ball small { font-size: 11px; line-height: 1; }
+    .bingo-ball span { font-size: 20px; line-height: 1.1; }
+
+    .split-arena {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .left-cards-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-card-box {
+      background: var(--bg-card);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .player-card-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .mini-bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+    }
+
+    .b-head {
+      background: var(--gold);
+      color: #062819;
+      text-align: center;
+      font-weight: 900;
+      font-size: 10px;
+      padding: 3px 0;
+      border-radius: 3px;
+    }
+
+    .b-cell {
+      background: #072c1c;
+      border: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 0;
+      border-radius: 3px;
+    }
+
+    .b-cell.marked {
+      background: var(--emerald);
+      color: #042114;
+      font-weight: 900;
+    }
+
+    .b-cell.free {
+      background: var(--gold);
+      color: #062819;
+      font-size: 8px;
+      font-weight: 900;
+    }
+
+    .right-master-col {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .master-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--emerald-bright);
+      margin-bottom: 5px;
+      text-align: center;
+    }
+
+    .master-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+    }
+
+    .m-num {
+      background: #062316;
+      color: #6ee7b7;
+      font-size: 9px;
+      text-align: center;
+      padding: 3px 0;
+      border-radius: 3px;
+      opacity: 0.45;
+    }
+
+    .m-num.called {
+      opacity: 1;
+      background: var(--emerald);
+      color: #042114;
+      font-weight: 900;
+    }
+
+    .m-num.latest {
+      background: var(--gold);
+      color: #062819;
+      transform: scale(1.08);
+    }
+
+    /* Forms & Wallet */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel h3 {
+      font-size: 15px;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .pay-account {
+      background: #07291a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), #d97706);
+      color: #062819;
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: #07291a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(6, 40, 25, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 0;
+      z-index: 60;
+    }
+
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--gold-light);
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gold);
+      color: #062819;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      z-index: 99;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-badge">JB</div>
+      <div>
+        <div class="brand-title">JOBIRA BINGO</div>
+        <div class="brand-sub" id="sub-247">24/7 Yeroo Hundaa Banaa</div>
+      </div>
+    </div>
+
+    <div class="lang-switch">
+      <button class="lang-btn active" onclick="setLang('om')">OM</button>
+      <button class="lang-btn" onclick="setLang('am')">አማ</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+
+    <div class="wallet-pill">
+      <div class="wallet-label" id="lbl-bal">HERREGA</div>
+      <div class="wallet-amount"><span id="balance-val">15.00</span> Birr</div>
+    </div>
+
+    <button class="sound-btn" id="sound-toggle" onclick="toggleSound()">🔊</button>
+  </header>
+
+  <main class="container">
+    <!-- PAGE 1: TAPHA (GAME) -->
+    <section class="page active" id="page-game">
+      <!-- Pot Banner (No commission exposed to players) -->
+      <div class="pot-banner">
+        <div class="pot-item">
+          <span id="lbl-players">Kartela Qabame</span>
+          <strong id="total-cards-count">12</strong>
+        </div>
+        <div class="pot-item">
+          <span id="lbl-stake">Gatii Kartelaa</span>
+          <strong>10 Birr</strong>
+        </div>
+        <div class="pot-item">
+          <span id="lbl-prize">Badhaasa Mo'ataa</span>
+          <strong id="prize-pool-val">90.00 Birr</strong>
+        </div>
+      </div>
+
+      <!-- LOBBY VIEW -->
+      <div id="lobby-view">
+        <div class="countdown-box">
+          <div style="font-size:12px; color:var(--text-muted);" id="lbl-next-round">Taphni Itti Aanu Sekondii Keessatti Jalqaba</div>
+          <div class="timer-num"><span id="lobby-timer">30</span>s</div>
+          <div class="progress-track"><div class="progress-fill" id="timer-bar"></div></div>
+        </div>
+
+        <div class="selected-bar">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);" id="lbl-selected-info">Kartela Filatame (Hanga 4):</div>
+            <div class="chip-list" id="selected-chips"></div>
+          </div>
+          <div style="font-size:12px; font-weight:800; color:var(--gold-light);" id="selected-cost">0 Birr</div>
+        </div>
+
+        <div class="search-row">
+          <input type="number" id="card-search" min="1" max="999" placeholder="Lakkoofsa kartelaa (1 - 999)..." oninput="renderCardSelector()" />
+        </div>
+
+        <div class="cards-grid" id="cards-grid"></div>
+      </div>
+
+      <!-- LIVE GAME VIEW -->
+      <div id="live-view" style="display:none;">
+        <div class="caller-banner">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="bingo-ball">
+              <small id="ball-letter">B</small>
+              <span id="ball-number">--</span>
+            </div>
+            <div>
+              <div style="font-size:10px; color:var(--emerald-bright);">SAGALEE AFAAN AMAARIFFAA (1-75)</div>
+              <div style="font-size:15px; font-weight:800; color:var(--gold-light);" id="amharic-callout">በመጠባበቅ ላይ...</div>
+              <div style="font-size:11px; color:var(--text-muted);" id="called-counter">Waamame: 0 / 75</div>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="speakLastNumber()">🔊 Irra Deebi'i</button>
+        </div>
+
+        <div id="winner-alert" style="display:none; background:linear-gradient(135deg,#f59e0b,#b45309); color:#062819; padding:12px; border-radius:12px; text-align:center; font-weight:900; margin-bottom:10px;"></div>
+
+        <!-- Split Screen: Left = Player Cards (up to 4), Right = 1-75 Master Board -->
+        <div class="split-arena">
+          <div class="left-cards-col" id="active-cards-container"></div>
+
+          <div class="right-master-col">
+            <div class="master-title">1 - 75 WAAMAME</div>
+            <div class="master-grid" id="master-board"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: DEPOSIT (GALCHUU) -->
+    <section class="page" id="page-deposit">
+      <div class="panel">
+        <h3 id="lbl-dep-title">Qarshii Galchuu (Gadi Aanaa 100 Birr)</h3>
+        <div class="pay-account">
+          <div>
+            <div style="font-size:11px; color:var(--emerald-bright);">TELEBIRR</div>
+            <strong style="font-size:14px;">0966514094</strong>
+            <div style="font-size:11px; color:var(--text-muted);">GUTEMA SORI</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="copyText('0966514094')">Copy</button>
+        </div>
+
+        <div class="pay-account">
+          <div>
+            <div style="font-size:11px; color:var(--emerald-bright);">AWASH BANK</div>
+            <strong style="font-size:14px;">013201553463600</strong>
+            <div style="font-size:11px; color:var(--text-muted);">GUTEMA SORI</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="copyText('013201553463600')">Copy</button>
+        </div>
+
+        <div class="field">
+          <label>Karaa Kaffaltii</label>
+          <select id="dep-method">
+            <option value="Telebirr">Telebirr (0966514094)</option>
+            <option value="Awash Bank">Awash Bank (013201553463600)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Hanga Qarshii (Min 100 Birr)</label>
+          <input type="number" id="dep-amount" min="100" placeholder="100" />
+        </div>
+        <div class="field">
+          <label>Transaction ID / SMS Ergaa</label>
+          <input type="text" id="dep-ref" placeholder="Fkn: BGH89231KL" />
+        </div>
+        <button class="btn btn-gold" onclick="submitDeposit()">Galchuu Mirkaneessi</button>
+      </div>
+    </section>
+
+    <!-- PAGE 3: WALLET (BAASUU) -->
+    <section class="page" id="page-wallet">
+      <div class="panel">
+        <h3>Qarshii Baasuu (Gadi Aanaa 100 Birr)</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          Herrega amma qabdu: <strong style="color:var(--gold-light);"><span id="wallet-page-bal">15.00</span> Birr</strong>
+        </p>
+        <div class="field">
+          <label>Karaa Fudhachuu</label>
+          <select id="with-method">
+            <option value="Telebirr">Telebirr</option>
+            <option value="Awash Bank">Awash Bank</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Maqaa Guutuu Abbaa Herregaa</label>
+          <input type="text" id="with-name" placeholder="Maqaa keessan guutuu..." />
+        </div>
+        <div class="field">
+          <label>Lakkoofsa Bilbilaa / Herrega Baankii</label>
+          <input type="text" id="with-account" placeholder="09... ykn 0132..." />
+        </div>
+        <div class="field">
+          <label>Hanga Baafamu (Min 100 Birr)</label>
+          <input type="number" id="with-amount" min="100" placeholder="100" />
+        </div>
+        <button class="btn" onclick="submitWithdraw()">Gaaffii Baasuu Ergi</button>
+      </div>
+
+      <div class="panel">
+        <h3>Seenaa Kaffaltii</h3>
+        <div id="tx-history" style="font-size:12px; color:var(--text-muted);">Galmeen kaffaltii hin jiru.</div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: PIROFIL -->
+    <section class="page" id="page-profile">
+      <div class="panel">
+        <h3>Piroofaayilii Taphataa</h3>
+        <p style="font-size:13px; margin-bottom:6px;">Maqaa: <strong id="prof-name">Taphataa JOBIRA</strong></p>
+        <p style="font-size:13px; margin-bottom:6px;">Badhaasa Jalqabaa: <strong style="color:var(--gold-light);">15.00 Birr</strong></p>
+        <p style="font-size:13px; margin-bottom:6px;">Seera Kartelaa: <strong>1 - 999 (10 Birr / Hanga 4)</strong></p>
+        <p style="font-size:13px; margin-bottom:6px;">Yeroo Taphaa: <strong>24/7 Waggaa Guutuu Banaa</strong></p>
+        <p style="font-size:13px;">Gargaarsa Admin: <strong>0966514094 (GUTEMA SORI)</strong></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('game', this)">🎮<span id="nav-game">Tapha</span></button>
+    <button class="nav-item" onclick="switchTab('deposit', this)">📥<span id="nav-dep">Deposit</span></button>
+    <button class="nav-item" onclick="switchTab('wallet', this)">💰<span id="nav-wal">Wallet</span></button>
+    <button class="nav-item" onclick="switchTab('profile', this)">👤<span id="nav-prof">Pirofil</span></button>
+  </nav>
+
+  <script>
+    const CARD_PRICE = 10;
+    const MAX_CARDS = 4;
+    const COMMISSION_RATE = 0.25; // 2.50 Birr internal house commission per 10 Birr card
+
+    let state = {
+      lang: 'om',
+      sound: true,
+      balance: parseFloat(localStorage.getItem('jb_balance')) || 15.00,
+      houseLedger: parseFloat(localStorage.getItem('jb_house')) || 0,
+      selectedCards: [],
+      phase: 'lobby',
+      lobbySeconds: 30,
+      calledNumbers: [],
+      botCardsCount: 12,
+      roundEnded: false,
+      txs: JSON.parse(localStorage.getItem('jb_txs') || '[]')
+    };
+
+    const i18n = {
+      om: {
+        sub: "24/7 Yeroo Hundaa Banaa", bal: "HERREGA", players: "Kartela Qabame",
+        stake: "Gatii Kartelaa", prize: "Badhaasa Mo'ataa", next: "Taphni Itti Aanu Sekondii Keessatti Jalqaba",
+        sel: "Kartela Filatame (Hanga 4):", navGame: "Tapha", navDep: "Deposit", navWal: "Wallet", navProf: "Pirofil"
+      },
+      am: {
+        sub: "24/7 ሁልጊዜ ክፍት ነው", bal: "ቀሪ ሂሳብ", players: "የተያዙ ካርቴላዎች",
+        stake: "የካርቴላ ዋጋ", prize: "የአሸናፊ ሽልማት", next: "ቀጣዩ ጨዋታ በሰከንዶች ውስጥ ይጀምራል",
+        sel: "የተመረጡ ካርቴላዎች (እስከ 4):", navGame: "ጨዋታ", navDep: "ገቢ", navWal: "ዋሌት", navProf: "መገለጫ"
+      },
+      en: {
+        sub: "Open 24/7 All Year", bal: "BALANCE", players: "Cards in Round",
+        stake: "Card Price", prize: "Winner Prize", next: "Next Round Starts In",
+        sel: "Selected Cards (Up to 4):", navGame: "Play", navDep: "Deposit", navWal: "Wallet", navProf: "Profile"
+      }
+    };
+
+    function saveState() {
+      localStorage.setItem('jb_balance', state.balance.toFixed(2));
+      localStorage.setItem('jb_house', state.houseLedger.toFixed(2));
+      localStorage.setItem('jb_txs', JSON.stringify(state.txs));
+      document.getElementById('balance-val').textContent = state.balance.toFixed(2);
+      document.getElementById('wallet-page-bal').textContent = state.balance.toFixed(2);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+
+    function setLang(l) {
+      state.lang = l;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      const d = i18n[l];
+      document.getElementById('sub-247').textContent = d.sub;
+      document.getElementById('lbl-bal').textContent = d.bal;
+      document.getElementById('lbl-players').textContent = d.players;
+      document.getElementById('lbl-stake').textContent = d.stake;
+      document.getElementById('lbl-prize').textContent = d.prize;
+      document.getElementById('lbl-next-round').textContent = d.next;
+      document.getElementById('lbl-selected-info').textContent = d.sel;
+      document.getElementById('nav-game').textContent = d.navGame;
+      document.getElementById('nav-dep').textContent = d.navDep;
+      document.getElementById('nav-wal').textContent = d.navWal;
+      document.getElementById('nav-prof').textContent = d.navProf;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      btn.classList.add('active');
+      if (tab === 'wallet') renderTxHistory();
+    }
+
+    function toggleSound() {
+      state.sound = !state.sound;
+      document.getElementById('sound-toggle').textContent = state.sound ? '🔊' : '🔇';
+    }
+
+    // Deterministic Card Generator (1-999)
+    function generateCardMatrix(cardId) {
+      let seed = cardId * 9301 + 49297;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      const ranges = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+      const cols = ranges.map(([min, max]) => {
+        const pool = [];
+        for (let i = min; i <= max; i++) pool.push(i);
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return pool.slice(0, 5);
+      });
+      cols[2][2] = 'FREE';
+      return cols;
+    }
+
+    function updatePotDisplay() {
+      const totalCards = state.botCardsCount + state.selectedCards.length;
+      const grossPot = totalCards * CARD_PRICE;
+      const netPrize = grossPot * (1 - COMMISSION_RATE); // Silent 25% commission deduction
+      document.getElementById('total-cards-count').textContent = totalCards;
+      document.getElementById('prize-pool-val').textContent = netPrize.toFixed(2) + ' Birr';
+    }
+
+    function toggleSelectCard(num) {
+      if (state.phase !== 'lobby') return;
+      const idx = state.selectedCards.indexOf(num);
+      if (idx > -1) {
+        state.selectedCards.splice(idx, 1);
+        state.balance += CARD_PRICE;
+        state.houseLedger -= CARD_PRICE * COMMISSION_RATE;
+      } else {
+        if (state.selectedCards.length >= MAX_CARDS) {
+          showToast('Hanga kartela 4 qofa filachuu dandeessa!');
+          return;
+        }
+        if (state.balance < CARD_PRICE) {
+          showToast('Herregni kee gahaa miti! Deposit godhi.');
+          return;
+        }
+        state.selectedCards.push(num);
+        state.balance -= CARD_PRICE;
+        state.houseLedger += CARD_PRICE * COMMISSION_RATE;
+      }
+      saveState();
+      renderSelectedChips();
+      renderCardSelector();
+      updatePotDisplay();
+    }
+
+    function renderSelectedChips() {
+      const box = document.getElementById('selected-chips');
+      box.innerHTML = state.selectedCards.length
+        ? state.selectedCards.map(n => `<span class="card-chip" onclick="toggleSelectCard(${n})">#${n} ✕</span>`).join('')
+        : '<span style="font-size:11px; color:var(--text-muted);">--</span>';
+      document.getElementById('selected-cost').textContent = (state.selectedCards.length * CARD_PRICE) + ' Birr';
+    }
+
+    function renderCardSelector() {
+      const grid = document.getElementById('cards-grid');
+      const query = document.getElementById('card-search').value.trim();
+      let html = '';
+      for (let i = 1; i <= 999; i++) {
+        if (query && !String(i).includes(query)) continue;
+        const sel = state.selectedCards.includes(i) ? 'selected' : '';
+        html += `<div class="num-tile ${sel}" onclick="toggleSelectCard(${i})">#${i}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    // Amharic Number Speech (1 - 75)
+    function toAmharicNumber(n) {
+      const ones = ["", "አንድ", "ሁለት", "ሶስት", "አራት", "አምስት", "ስድስት", "ሰባት", "ስምንት", "ዘጠኝ"];
+      const tens = ["", "አስር", "ሃያ", "ሰላሳ", "አርባ", "ሃምሳ", "ስልሳ", "ሰባ"];
+      if (n === 10) return "አስር";
+      if (n < 10) return ones[n];
+      if (n < 20) return "አስራ " + ones[n - 10];
+      const t = Math.floor(n / 10);
+      const o = n % 10;
+      return o === 0 ? tens[t] : tens[t] + " " + ones[o];
+    }
+
+    function getBingoLetter(n) {
+      if (n <= 15) return { en: 'B', am: 'ቢ' };
+      if (n <= 30) return { en: 'I', am: 'አይ' };
+      if (n <= 45) return { en: 'N', am: 'ኤን' };
+      if (n <= 60) return { en: 'G', am: 'ጂ' };
+      return { en: 'O', am: 'ኦ' };
+    }
+
+    function playChime() {
+      if (!state.sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.21);
+      } catch (e) {}
+    }
+
+    function speakAmharic(n) {
+      const l = getBingoLetter(n);
+      const phrase = `${l.am} — ${toAmharicNumber(n)}`;
+      document.getElementById('amharic-callout').textContent = `${phrase} (${l.en}-${n})`;
+      if (!state.sound) return;
+      playChime();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(`${l.am} ${toAmharicNumber(n)}`);
+        u.lang = 'am-ET';
+        u.volume = 1.0;
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function speakLastNumber() {
+      if (state.calledNumbers.length) {
+        speakAmharic(state.calledNumbers[state.calledNumbers.length - 1]);
+      }
+    }
+
+    function renderMasterBoard() {
+      const board = document.getElementById('master-board');
+      const latest = state.calledNumbers[state.calledNumbers.length - 1];
+      let html = '';
+      for (let i = 1; i <= 75; i++) {
+        const called = state.calledNumbers.includes(i) ? 'called' : '';
+        const isLast = i === latest ? 'latest' : '';
+        html += `<div class="m-num ${called} ${isLast}">${i}</div>`;
+      }
+      board.innerHTML = html;
+    }
+
+    function checkWin(matrix) {
+      const isMarked = (val) => val === 'FREE' || state.calledNumbers.includes(val);
+      for (let r = 0; r < 5; r++) {
+        if ([0,1,2,3,4].every(c => isMarked(matrix[c][r]))) return true;
+      }
+      for (let c = 0; c < 5; c++) {
+        if ([0,1,2,3,4].every(r => isMarked(matrix[c][r]))) return true;
+      }
+      if ([0,1,2,3,4].every(i => isMarked(matrix[i][i]))) return true;
+      if ([0,1,2,3,4].every(i => isMarked(matrix[i][4 - i]))) return true;
+      return false;
+    }
+
+    function renderActivePlayerCards() {
+      const container = document.getElementById('active-cards-container');
+      if (!state.selectedCards.length) {
+        container.innerHTML = `<div class="player-card-box" style="padding:14px; text-align:center; font-size:12px; color:var(--text-muted);">Marsaa kana daawwachaa jirta. Marsaan itti aanu sekondii 30tti bana!</div>`;
+        return;
+      }
+
+      container.innerHTML = state.selectedCards.map(cardId => {
+        const matrix = generateCardMatrix(cardId);
+        let gridHtml = ['B','I','N','G','O'].map(h => `<div class="b-head">${h}</div>`).join('');
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const val = matrix[c][r];
+            if (val === 'FREE') {
+              gridHtml += `<div class="b-cell free">FREE</div>`;
+            } else {
+              const m = state.calledNumbers.includes(val) ? 'marked' : '';
+              gridHtml += `<div class="b-cell ${m}">${val}</div>`;
+            }
+          }
+        }
+        return `
+          <div class="player-card-box">
+            <div class="player-card-head">
+              <span>BINGO #${cardId}</span>
+              <span>10 Birr</span>
+            </div>
+            <div class="mini-bingo-grid">${gridHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function startLiveRound() {
+      state.phase = 'live';
+      state.calledNumbers = [];
+      state.roundEnded = false;
+      document.getElementById('lobby-view').style.display = 'none';
+      document.getElementById('live-view').style.display = 'block';
+      document.getElementById('winner-alert').style.display = 'none';
+      renderActivePlayerCards();
+      renderMasterBoard();
+
+      const pool = Array.from({ length: 75 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+      const callInterval = setInterval(() => {
+        if (state.roundEnded || pool.length === 0) {
+          clearInterval(callInterval);
+          setTimeout(resetToLobby, 5000);
+          return;
+        }
+        const nextNum = pool.pop();
+        state.calledNumbers.push(nextNum);
+        const l = getBingoLetter(nextNum);
+        document.getElementById('ball-letter').textContent = l.en;
+        document.getElementById('ball-number').textContent = nextNum;
+        document.getElementById('called-counter').textContent = `Waamame: ${state.calledNumbers.length} / 75`;
+        speakAmharic(nextNum);
+        renderActivePlayerCards();
+        renderMasterBoard();
+
+        // Check if player won
+        for (const cid of state.selectedCards) {
+          if (checkWin(generateCardMatrix(cid))) {
+            state.roundEnded = true;
+            const totalCards = state.botCardsCount + state.selectedCards.length;
+            const prize = totalCards * CARD_PRICE * (1 - COMMISSION_RATE);
+            state.balance += prize;
+            state.txs.unshift({ type: 'BINGO MO\'ATTE', amount: '+' + prize.toFixed(2) + ' Birr', date: new Date().toLocaleTimeString() });
+            saveState();
+            const alertBox = document.getElementById('winner-alert');
+            alertBox.textContent = `🎉 BAGA GAMMADDE! Kartela #${cid} BINGO Mo'ate! +${prize.toFixed(2)} Birr Herrega Kee Irratti Dabaleera!`;
+            alertBox.style.display = 'block';
+            clearInterval(callInterval);
+            setTimeout(resetToLobby, 6000);
+            return;
+          }
+        }
+
+        // Simulated opponent win around 36-45 calls if player didn't win yet
+        if (state.calledNumbers.length >= 40 && Math.random() < 0.25) {
+          state.roundEnded = true;
+          const alertBox = document.getElementById('winner-alert');
+          alertBox.textContent = `Marsaan xumurameera! Gara filannoo kartelaatti deebi'aa jira...`;
+          alertBox.style.display = 'block';
+          clearInterval(callInterval);
+          setTimeout(resetToLobby, 4500);
+        }
+      }, 2600);
+    }
+
+    function resetToLobby() {
+      state.phase = 'lobby';
+      state.lobbySeconds = 30;
+      state.selectedCards = [];
+      state.botCardsCount = Math.floor(Math.random() * 14) + 8;
+      document.getElementById('live-view').style.display = 'none';
+      document.getElementById('lobby-view').style.display = 'block';
+      renderSelectedChips();
+      renderCardSelector();
+      updatePotDisplay();
+    }
+
+    // Perpetual 24/7 Loop
+    setInterval(() => {
+      if (state.phase === 'lobby') {
+        state.lobbySeconds--;
+        if (state.lobbySeconds <= 0) {
+          startLiveRound();
+        } else {
+          document.getElementById('lobby-timer').textContent = state.lobbySeconds;
+          document.getElementById('timer-bar').style.width = ((state.lobbySeconds / 30) * 100) + '%';
+        }
+      }
+    }, 1000);
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      showToast('Copied: ' + txt);
+    }
+
+    function submitDeposit() {
+      const amt = parseFloat(document.getElementById('dep-amount').value);
+      const ref = document.getElementById('dep-ref').value.trim();
+      const method = document.getElementById('dep-method').value;
+      if (isNaN(amt) || amt < 100) {
+        showToast('Gadi aanaa galchuu 100 Birr ta\'uu qaba!');
+        return;
+      }
+      if (!ref) {
+        showToast('Transaction ID galchi!');
+        return;
+      }
+      state.balance += amt;
+      state.txs.unshift({ type: `Deposit (${method} - ${ref})`, amount: '+' + amt.toFixed(2) + ' Birr', date: new Date().toLocaleTimeString() });
+      saveState();
+      document.getElementById('dep-amount').value = '';
+      document.getElementById('dep-ref').value = '';
+      showToast(`✅ ${amt} Birr herrega kee irratti dabaleera!`);
+    }
+
+    function submitWithdraw() {
+      const amt = parseFloat(document.getElementById('with-amount').value);
+      const name = document.getElementById('with-name').value.trim();
+      const acc = document.getElementById('with-account').value.trim();
+      const method = document.getElementById('with-method').value;
+      if (isNaN(amt) || amt < 100) {
+        showToast('Gadi aanaa baasuu 100 Birr ta\'uu qaba!');
+        return;
+      }
+      if (amt > state.balance) {
+        showToast('Herregni kee gahaa miti!');
+        return;
+      }
+      if (!name || !acc) {
+        showToast('Maqaa fi lakkoofsa herregaa guuti!');
+        return;
+      }
+      state.balance -= amt;
+      state.txs.unshift({ type: `Baasuu (${method} - ${acc})`, amount: '-' + amt.toFixed(2) + ' Birr', date: new Date().toLocaleTimeString() });
+      saveState();
+      renderTxHistory();
+      document.getElementById('with-amount').value = '';
+      showToast(`✅ Gaaffiin baasuu ${amt} Birr ergameera!`);
+    }
+
+    function renderTxHistory() {
+      const box = document.getElementById('tx-history');
+      if (!state.txs.length) {
+        box.innerHTML = 'Galmeen kaffaltii hin jiru.';
+        return;
+      }
+      box.innerHTML = state.txs.map(t => `
+        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);">
+          <span>${t.type}<br><small style="opacity:0.6;">${t.date}</small></span>
+          <strong style="color:var(--gold-light);">${t.amount}</strong>
+        </div>
+      `).join('');
+    }
+
+    // Init
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+      const user = window.Telegram.WebApp.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById('prof-name').textContent = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+      }
+    }
+
+    saveState();
+    renderSelectedChips();
+    renderCardSelector();
+    updatePotDisplay();
+  </script>
+</body>
+        </html>
